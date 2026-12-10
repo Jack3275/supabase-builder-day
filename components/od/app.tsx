@@ -670,9 +670,9 @@ function ProjectRow({
         </div>
         <button
           onClick={() => onOpen(project)}
-          className="rounded-2xl bg-gradient-to-r from-violet to-pink px-7 py-3.5 font-display text-base font-bold text-white shadow-lg shadow-violet/25 transition hover:-translate-y-0.5 active:scale-95"
+          className="rounded-2xl bg-gradient-to-r from-violet to-pink px-8 py-3.5 font-display text-base font-extrabold tracking-wide text-white shadow-lg shadow-violet/25 [text-shadow:0_1px_2px_rgba(22,20,42,0.35)] transition hover:-translate-y-0.5 active:scale-95"
         >
-          Donate 💜
+          Donate
         </button>
       </div>
     </motion.div>

@@ -91,9 +91,9 @@ export function DonateSheet({
                 onDonate(project, tokens, a.id, e.currentTarget);
                 onClose();
               }}
-              className="mt-6 w-full rounded-2xl bg-gradient-to-r from-violet to-pink py-4 font-display text-lg font-bold text-white shadow-lg shadow-violet/30 transition hover:scale-[1.01] active:scale-95"
+              className="mt-6 w-full rounded-2xl bg-gradient-to-r from-violet to-pink py-4 font-display text-lg font-extrabold tracking-wide text-white [text-shadow:0_1px_2px_rgba(22,20,42,0.35)] shadow-lg shadow-violet/30 transition hover:scale-[1.01] active:scale-95"
             >
-              Donate {compact(tokens)} tokens 💜
+              Donate {compact(tokens)} tokens
             </button>
             <p className="mt-2 text-center text-[11px] text-ink/40">Demo: pledges are recorded, no real model spend happens.</p>
           </motion.div>
