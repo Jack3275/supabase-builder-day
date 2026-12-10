@@ -2,16 +2,16 @@ const STEPS = [
   ["🙋", "Maintainers opt in", "Projects install the Open Donor GitHub App or add a config file. No opt-in, no agents, no listing."],
   ["🏷️", "Labelled issues only", "Agents only touch issues a maintainer labelled agent-ok. Edit the issue afterwards and the task is dropped."],
   ["🔒", "Tokens held in escrow", "Your pledge is a ceiling. A metering proxy charges each run fairly and enforces caps."],
-  ["🧪", "Sandboxed agents", "You fund an API budget, never hand over a login. Agents run in a throwaway sandbox with no secrets."],
+  ["🧪", "Clean-room agents", "Your session runs headless in the cloud, stripped of your personal information. No connectors, no files, no context: only the public repo and the issue."],
   ["👀", "Humans merge", "Agents open pull requests that disclose AI use and tokens spent. Maintainers review, merge or ban."],
   ["🏆", "Impact wins", "Leaderboards reward tokens that led to merged PRs, with anti-farming rules."],
 ];
 
 const GATES = [
-  ["Intake", true, "Label, actor and allowlist checks."],
+  ["Verified projects", true, "Only verified, opted-in maintainers. Semi-trusted: lowers risk, never assumed safe."],
   ["Sanitise", true, "Strip hidden text and links. Treat what's left as data."],
   ["Checker", false, "A tool-less model can only say ok or flag."],
-  ["Sandbox", false, "No secrets, allowlisted network, hard token cap."],
+  ["Clean-room sandbox", false, "Headless in the cloud. Your personal info stripped. No connectors, files or context: just the public repo and the issue."],
   ["Output gate", true, "Reject diffs touching CI, secrets or dependencies."],
 ] as const;
 

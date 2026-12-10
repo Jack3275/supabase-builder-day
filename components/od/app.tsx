@@ -27,10 +27,11 @@ import { Avatar, Logo } from "./logo";
 import { AgentFeed } from "./agent-feed";
 import { DonateSheet } from "./donate-sheet";
 import { Safety } from "./safety";
+import { Register } from "./register";
 import { HowItWorks } from "./how-it-works";
 import { Leaderboards } from "./leaderboards";
 
-type Tab = "projects" | "leaderboards" | "how";
+type Tab = "projects" | "leaderboards" | "register" | "how";
 type Donor = { name: string; city: { city: string; country?: string; lat: number; lng: number }; avatar?: string | null };
 type Pop = { id: number; x: number; y: number; text: string };
 
@@ -50,6 +51,12 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
   const [pledges, setPledges] = useState(initialPledges);
   const [donor, setDonor] = useState<Donor | null>(null);
   const [tab, setTab] = useState<Tab>("projects");
+  const [role, setRole] = useState<"donor" | "maintainer">("donor");
+  function switchRole(r: "donor" | "maintainer") {
+    setRole(r);
+    setTab(r === "maintainer" ? "register" : "projects");
+    if (r === "maintainer") setTimeout(() => document.getElementById("explore")?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
   const [toast, setToast] = useState<{ id: number; text: string; big?: boolean } | null>(null);
   const [pops, setPops] = useState<Pop[]>([]);
   const popId = useRef(0);
@@ -232,6 +239,14 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
             <span className="font-display text-lg font-bold tracking-tight">Open Donor</span>
           </div>
           <div className="flex items-center gap-3">
+            <div className="hidden rounded-full bg-ink/5 p-1 md:flex">
+              {(["donor", "maintainer"] as const).map((r) => (
+                <button key={r} onClick={() => switchRole(r)} className="relative rounded-full px-3 py-1 text-xs font-semibold">
+                  {role === r && <motion.span layoutId="role" className="absolute inset-0 rounded-full bg-white shadow-sm" />}
+                  <span className={`relative ${role === r ? "text-ink" : "text-ink/50"}`}>{r === "donor" ? "💜 I'm donating" : "🛠️ I'm a maintainer"}</span>
+                </button>
+              ))}
+            </div>
             <a
               href="https://github.com/Jack3275/supabase-builder-day"
               target="_blank"
@@ -307,13 +322,14 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
               [
                 ["projects", "🚀 Projects"],
                 ["leaderboards", "🏆 Leaderboards"],
+                ["register", "📝 Register project"],
                 ["how", "💡 How it works"],
               ] as const
             ).map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className="relative rounded-xl px-4 py-2.5 text-sm font-semibold transition sm:px-6"
+                className="relative rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:px-5 sm:text-sm"
               >
                 {tab === id && (
                   <motion.span layoutId="tab" className="absolute inset-0 rounded-xl bg-ink" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
@@ -371,6 +387,7 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
             {tab === "leaderboards" && (
               <Leaderboards pledges={pledges} countryTotals={countryTotals} donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
             )}
+            {tab === "register" && <Register />}
             {tab === "how" && (
               <div>
                 <div className="mb-4 max-w-md">

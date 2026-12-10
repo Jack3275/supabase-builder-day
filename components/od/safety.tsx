@@ -3,8 +3,8 @@
 import { motion } from "motion/react";
 
 const POINTS = [
-  ["🙋", "Opt-in projects only", "Maintainers choose to join. No opt-in, no agents."],
-  ["🧪", "Sandboxed agents", "No secrets, no private data, capped tokens."],
+  ["✅", "Verified projects only", "Maintainers opt in and get verified. No opt-in, no agents."],
+  ["🧪", "Clean-room agents", "Headless in the cloud, stripped of your personal info. No connectors, files or context."],
   ["🛡️", "Five injection gates", "Code, not AI, decides what gets in and out."],
   ["👀", "Humans merge", "Agents only open pull requests. People decide."],
 ];
