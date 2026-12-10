@@ -62,6 +62,22 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
     if (saved) setDonor(JSON.parse(saved));
   }, []);
 
+  // Load this donor's own history so XP and badges survive a reload.
+  useEffect(() => {
+    if (!donor) return;
+    supabase
+      .from("pledges")
+      .select("*")
+      .eq("donor_name", donor.name)
+      .then(({ data }) => {
+        if (!data) return;
+        setPledges((prev) => {
+          const have = new Set(prev.map((p) => p.id));
+          return [...prev, ...(data as Pledge[]).filter((p) => !have.has(p.id))];
+        });
+      });
+  }, [donor, supabase]);
+
   // Realtime: every pledge from any device lands here.
   useEffect(() => {
     const channel = supabase
