@@ -38,7 +38,7 @@ export function AgentFeed({ projects }: { projects: Project[] }) {
         </span>
         <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-medium text-ink/50">Simulated for demo</span>
       </div>
-      <ul className="space-y-1.5">
+      <ul className="h-[62px] space-y-1.5 overflow-hidden">
         <AnimatePresence initial={false}>
           {items.map((i) => (
             <motion.li

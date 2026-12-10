@@ -46,6 +46,7 @@ function Coin() {
 
 export function Leaderboards({
   pledges,
+  countryTotals,
   donors,
   projects,
   me,
@@ -55,6 +56,7 @@ export function Leaderboards({
   badgeTotal,
 }: {
   pledges: Pledge[];
+  countryTotals: Map<string, number>;
   donors: DonorRow[];
   projects: (Project & { tokens: number })[];
   me?: string;
@@ -72,12 +74,7 @@ export function Leaderboards({
   if (view === "projects") {
     rows = projects.map((p) => ({ key: String(p.id), name: `${p.owner}/${p.repo}`, sub: p.language, tokens: p.tokens, avatar: githubAvatar(p.owner) }));
   } else if (view === "countries") {
-    const m = new Map<string, number>();
-    for (const p of pledges) {
-      const c = p.donor_country ?? "United Kingdom";
-      m.set(c, (m.get(c) ?? 0) + p.tokens);
-    }
-    rows = [...m.entries()]
+    rows = [...countryTotals.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([c, t]) => ({ key: c, name: c, sub: "", tokens: t, avatar: null, flag: FLAGS[c] ?? "🏳️" }));
   } else if (projectFilter === "all") {

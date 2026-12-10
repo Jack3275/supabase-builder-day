@@ -36,7 +36,15 @@ type Pop = { id: number; x: number; y: number; text: string };
 
 const COLOURS = ["#6C4CF1", "#E64BA6", "#FF8A3D", "#FFB020", "#22C55E"];
 
-export function OpenDonorApp({ initialProjects, initialPledges }: { initialProjects: Project[]; initialPledges: Pledge[] }) {
+export type Base = {
+  total: number;
+  donorCount: number;
+  projects: Record<number, number>;
+  donors: { name: string; city: string; tokens: number; count: number; avatar: string | null }[];
+  countries: Record<string, number>;
+};
+
+export function OpenDonorApp({ initialProjects, initialPledges, base }: { initialProjects: Project[]; initialPledges: Pledge[]; base: Base }) {
   const supabase = useMemo(() => createClient(), []);
   const [projects] = useState(initialProjects);
   const [pledges, setPledges] = useState(initialPledges);
@@ -74,12 +82,24 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
     return () => clearTimeout(t);
   }, [toast]);
 
-  const total = pledges.reduce((s, p) => s + p.tokens, 0);
+  // Server totals cover every pledge; "fresh" pledges arrived after the page loaded.
+  const initialIds = useMemo(() => new Set(initialPledges.map((p) => p.id)), [initialPledges]);
+  const maxInitialId = useMemo(() => Math.max(0, ...initialPledges.map((p) => p.id)), [initialPledges]);
+  const fresh = useMemo(() => pledges.filter((p) => !initialIds.has(p.id) && p.id > maxInitialId), [pledges, initialIds, maxInitialId]);
+  const total = base.total + fresh.reduce((s, p) => s + p.tokens, 0);
   const byProject = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const p of pledges) m.set(p.project_id, (m.get(p.project_id) ?? 0) + p.tokens);
+    const m = new Map<number, number>(Object.entries(base.projects).map(([k, v]) => [Number(k), v]));
+    for (const p of fresh) m.set(p.project_id, (m.get(p.project_id) ?? 0) + p.tokens);
     return m;
-  }, [pledges]);
+  }, [fresh, base]);
+  const countryTotals = useMemo(() => {
+    const m = new Map<string, number>(Object.entries(base.countries));
+    for (const p of fresh) {
+      const c = p.donor_country ?? "United Kingdom";
+      m.set(c, (m.get(c) ?? 0) + p.tokens);
+    }
+    return m;
+  }, [fresh, base]);
 
   const ranked = useMemo(
     () => [...projects].map((p) => ({ ...p, tokens: byProject.get(p.id) ?? 0 })).sort((a, b) => b.tokens - a.tokens),
@@ -87,15 +107,18 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
   );
 
   const donors = useMemo(() => {
-    const m = new Map<string, { name: string; city: string; tokens: number; count: number; avatar: string | null }>();
-    for (const p of pledges) {
+    const m = new Map<string, { name: string; city: string; tokens: number; count: number; avatar: string | null }>(
+      base.donors.map((d) => [d.name, { ...d }]),
+    );
+    for (const p of fresh) {
       const d = m.get(p.donor_name) ?? { name: p.donor_name, city: p.donor_city, tokens: 0, count: 0, avatar: p.donor_avatar ?? null };
       d.tokens += p.tokens;
       d.count += 1;
       m.set(p.donor_name, d);
     }
     return [...m.values()].sort((a, b) => b.tokens - a.tokens);
-  }, [pledges]);
+  }, [fresh, base]);
+  const donorCount = base.donorCount + new Set(fresh.map((p) => p.donor_name).filter((n) => !base.donors.some((d) => d.name === n))).size;
 
   const topBacker = useMemo(() => {
     const m = new Map<number, Map<string, number>>();
@@ -192,13 +215,24 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
             <Logo />
             <span className="font-display text-lg font-bold tracking-tight">Open Donor</span>
           </div>
-          <PlayerChip donor={donor} level={lvl.level} progress={lvl.progress} />
+          <div className="flex items-center gap-3">
+            <a
+              href="https://github.com/Jack3275/supabase-builder-day"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-semibold shadow-sm ring-1 ring-ink/5 sm:flex"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://cdn.simpleicons.org/github" alt="" className="h-4 w-4" /> GitHub
+            </a>
+            <PlayerChip donor={donor} level={lvl.level} progress={lvl.progress} />
+          </div>
         </div>
       </header>
 
       {/* Hero */}
       <section className="dots">
-        <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 md:grid-cols-[1.25fr_1fr] md:py-16">
+        <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 md:grid-cols-[1.25fr_1fr] md:items-center md:py-16">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet shadow-sm ring-1 ring-violet/15">
               <span className="relative flex h-2 w-2">
@@ -211,12 +245,9 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
               Donate your spare tokens to the <span className="grad-text">greater good</span> of open source.
             </h1>
             <p className="mt-4 max-w-lg text-lg text-ink/60">Give an agent session. Level up. Fix open source.</p>
-            <div className="mt-8 flex flex-wrap items-end gap-8">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-ink/40">Tokens donated</div>
-                <Ticker value={total} className="font-mono text-4xl font-bold sm:text-5xl" />
-              </div>
-              <Stat label="Donors" value={donors.length} />
+            <div className="mt-8 grid max-w-xl grid-cols-[1.6fr_1fr_1fr] gap-2">
+              <Stat label="Tokens donated" value={total} big />
+              <Stat label="Donors" value={donorCount} />
               <Stat label="Projects" value={projects.length} />
             </div>
           </div>
@@ -238,6 +269,8 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
       </section>
 
       <LiveStrip pledges={pledges.slice(0, 12)} projects={projects} />
+
+      <LogoStrip />
 
       <Safety
         onLearnMore={() => {
@@ -320,7 +353,7 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
               </div>
             )}
             {tab === "leaderboards" && (
-              <Leaderboards pledges={pledges} donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
+              <Leaderboards pledges={pledges} countryTotals={countryTotals} donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
             )}
             {tab === "how" && (
               <div>
@@ -384,11 +417,15 @@ function bigConfetti() {
   })();
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, big }: { label: string; value: number; big?: boolean }) {
   return (
-    <div>
-      <div className="text-xs font-semibold uppercase tracking-wider text-ink/40">{label}</div>
-      <Ticker value={value} className="font-mono text-2xl font-bold text-ink/70" />
+    <div className="card flex flex-col justify-between rounded-2xl px-4 py-3">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-ink/40">{label}</div>
+      {big ? (
+        <span className="font-mono text-2xl font-bold sm:text-3xl">{compact(value)}</span>
+      ) : (
+        <Ticker value={value} className="font-mono text-2xl font-bold text-ink/80 sm:text-3xl" />
+      )}
     </div>
   );
 }
@@ -555,10 +592,20 @@ function ProjectRow({
           <img src={githubAvatar(project.owner)} alt={project.owner} className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-ink/5" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-lg font-bold">
-                <span className="font-normal text-ink/40">{project.owner}/</span>
-                {project.repo}
-              </span>
+              <a
+                href={`https://github.com/${project.owner}/${project.repo}`}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-center gap-1.5 font-display text-lg font-bold"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="https://cdn.simpleicons.org/github" alt="GitHub" className="h-4 w-4 opacity-70" />
+                <span className="group-hover:underline">
+                  <span className="font-normal text-ink/40">{project.owner}/</span>
+                  {project.repo}
+                </span>
+                <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-semibold text-ink/50 group-hover:bg-ink group-hover:text-white">GitHub ↗</span>
+              </a>
               {project.opt_in_only && <span className="rounded-full bg-orange/15 px-2 py-0.5 text-[10px] font-bold uppercase text-orange">opt-in only</span>}
             </div>
             <div className="truncate text-sm text-ink/50">{project.description}</div>
@@ -596,5 +643,33 @@ function ProjectRow({
         </button>
       </div>
     </motion.div>
+  );
+}
+
+const LOGOS = [
+  ["Supabase", "https://cdn.simpleicons.org/supabase"],
+  ["Claude", "https://cdn.simpleicons.org/claude"],
+  ["OpenAI", "https://www.google.com/s2/favicons?domain=openai.com&sz=64"],
+  ["Devin", "https://www.google.com/s2/favicons?domain=devin.ai&sz=64"],
+  ["Gemini", "https://cdn.simpleicons.org/googlegemini"],
+  ["Cursor", "https://cdn.simpleicons.org/cursor"],
+  ["GitHub", "https://cdn.simpleicons.org/github"],
+  ["Vercel", "https://cdn.simpleicons.org/vercel"],
+];
+
+function LogoStrip() {
+  return (
+    <section className="mx-auto max-w-5xl px-5 pt-14">
+      <div className="text-center text-xs font-semibold uppercase tracking-wider text-ink/40">Donate sessions from the agents you already use · built on Supabase</div>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+        {LOGOS.map(([name, src]) => (
+          <div key={name} className="flex items-center gap-2 opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" className="h-6 w-6 rounded" />
+            <span className="font-display text-lg font-bold text-ink/80">{name}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

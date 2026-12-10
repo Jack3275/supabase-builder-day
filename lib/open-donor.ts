@@ -54,11 +54,16 @@ export const THEME_EMOJI: Record<string, string> = {
   "AI research": "🧠", Healthcare: "🩺", "Science & academia": "🔭", Climate: "🌍", Education: "🎓", "Developer tools": "🛠️", "Home & community": "🏡",
 };
 
-export const AGENTS = [
-  { id: "haiku-5.5", name: "Haiku 5.5", tag: "Quick fixes", tokens: 500_000, colour: "#22C55E" },
-  { id: "sonnet-5.5", name: "Sonnet 5.5", tag: "Everyday issues", tokens: 1_000_000, colour: "#0EA5E9" },
-  { id: "opus-5.5", name: "Opus 5.5", tag: "Hard problems", tokens: 2_000_000, colour: "#6C4CF1" },
-  { id: "fable-5.2", name: "Fable 5.2", tag: "Deep work", tokens: 3_000_000, colour: "#E64BA6" },
+export const fav = (domain: string) => `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+
+export type Agent = { id: string; brand: string; name: string; tag: string; tokens: number; logo: string; soon?: boolean };
+export const AGENTS: Agent[] = [
+  { id: "claude-code", brand: "Anthropic", name: "Claude Code", tag: "Opus 5.5 session", tokens: 2_000_000, logo: "https://cdn.simpleicons.org/claude" },
+  { id: "codex", brand: "OpenAI", name: "Codex", tag: "Cloud agent session", tokens: 1_500_000, logo: fav("openai.com") },
+  { id: "devin", brand: "Cognition", name: "Devin", tag: "Autonomous session", tokens: 2_500_000, logo: fav("devin.ai") },
+  { id: "jules", brand: "Google", name: "Jules", tag: "Async coding session", tokens: 1_000_000, logo: "https://cdn.simpleicons.org/googlegemini" },
+  { id: "cursor", brand: "Cursor", name: "Cursor Agent", tag: "Background agent", tokens: 1_000_000, logo: "https://cdn.simpleicons.org/cursor" },
+  { id: "open-source", brand: "Community", name: "Open-source agents", tag: "OpenHands, Goose and more", tokens: 0, logo: "https://cdn.simpleicons.org/github", soon: true },
 ];
 
 const ADJ = ["brave", "swift", "clever", "cosmic", "lucky", "mighty", "nimble", "sunny"];

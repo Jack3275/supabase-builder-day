@@ -13,7 +13,7 @@ export function DonateSheet({
   onClose: () => void;
   onDonate: (p: Project, tokens: number, agent: string, el: HTMLElement) => void;
 }) {
-  const [agent, setAgent] = useState(AGENTS[1].id);
+  const [agent, setAgent] = useState(AGENTS[0].id);
   const [sessions, setSessions] = useState(1);
   const a = AGENTS.find((x) => x.id === agent)!;
   const tokens = a.tokens * sessions;
@@ -40,33 +40,38 @@ export function DonateSheet({
               <img src={githubAvatar(project.owner)} alt="" className="h-11 w-11 rounded-xl ring-1 ring-ink/5" />
               <div>
                 <div className="text-xs text-ink/50">Donate to</div>
-                <div className="font-display text-xl font-bold">
+                <a href={`https://github.com/${project.owner}/${project.repo}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-display text-xl font-bold hover:underline">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="https://cdn.simpleicons.org/github" alt="GitHub" className="h-4 w-4" />
                   {project.owner}/{project.repo}
-                </div>
+                </a>
               </div>
               <button onClick={onClose} className="ml-auto rounded-full bg-ink/5 px-3 py-1 text-sm text-ink/60">
                 ✕
               </button>
             </div>
 
-            <div className="mt-5 text-xs font-semibold uppercase tracking-wider text-ink/40">Pick an agent</div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-5 text-xs font-semibold uppercase tracking-wider text-ink/40">Pick an agent to donate</div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {AGENTS.map((x) => (
                 <button
                   key={x.id}
+                  disabled={x.soon}
                   onClick={() => setAgent(x.id)}
-                  className={`rounded-2xl border-2 p-3 text-left transition ${agent === x.id ? "border-violet bg-violet/5" : "border-ink/5 hover:border-ink/15"}`}
+                  className={`relative flex flex-col items-start rounded-2xl border-2 p-3 text-left transition ${
+                    x.soon ? "cursor-not-allowed border-dashed border-ink/10 opacity-60" : agent === x.id ? "border-violet bg-violet/5" : "border-ink/5 hover:border-ink/15"
+                  }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.colour }} />
-                    <span className="font-display font-bold">Claude {x.name}</span>
-                  </div>
-                  <div className="mt-0.5 text-xs text-ink/50">
-                    {x.tag} · {compact(x.tokens)} tokens a session
-                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.logo} alt="" className="h-7 w-7 rounded-md" />
+                  <span className="mt-2 font-display text-sm font-bold leading-tight">{x.name}</span>
+                  <span className="text-[11px] text-ink/50">{x.soon ? "Coming soon" : `${compact(x.tokens)} tokens`}</span>
                 </button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-ink/50">
+              {a.brand} · {a.tag}
+            </p>
 
             <div className="mt-5 flex items-center justify-between">
               <div className="text-xs font-semibold uppercase tracking-wider text-ink/40">Sessions</div>
