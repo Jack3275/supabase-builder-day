@@ -63,6 +63,7 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
   const [sheet, setSheet] = useState<Project | null>(null);
   const [query, setQuery] = useState("");
   const [theme, setTheme] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("open-donor");
@@ -237,6 +238,16 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
           <div className="flex items-center gap-2">
             <Logo />
             <span className="font-display text-lg font-bold tracking-tight">Open Donor</span>
+            <span className="ml-2 hidden items-center gap-2 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-ink/50 shadow-sm ring-1 ring-ink/5 sm:flex">
+              Built with
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://cdn.simpleicons.org/supabase" alt="" className="h-4 w-4" />
+              <span className="text-ink">Supabase</span>
+              <span className="text-ink/30">+</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://www.google.com/s2/favicons?domain=devin.ai&sz=64" alt="" className="h-4 w-4 rounded" />
+              <span className="text-ink">Devin</span>
+            </span>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden rounded-full bg-ink/5 p-1 md:flex">
@@ -301,17 +312,8 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
 
       <LiveStrip pledges={pledges.slice(0, 12)} projects={projects} />
 
-      <LogoStrip />
-
-      <Safety
-        onLearnMore={() => {
-          setTab("how");
-          document.getElementById("explore")?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
-
       {/* Tabs */}
-      <div id="explore" className="mx-auto max-w-5xl scroll-mt-16 px-5">
+      <div id="explore" className="mx-auto max-w-5xl scroll-mt-16 px-5 pt-12">
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-wider text-violet">Explore</div>
           <h2 className="mt-2 font-display text-4xl font-bold">Find a project. Climb the league.</h2>
@@ -378,10 +380,21 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
                       const q = query.trim().toLowerCase();
                       return !q || `${p.owner} ${p.repo} ${p.description} ${p.language} ${p.theme}`.toLowerCase().includes(q);
                     })
+                    .filter((_, i) => showAll || theme || query.trim() || i < 10)
                     .map((p) => (
                       <ProjectRow key={p.id} project={p} rank={ranked.indexOf(p)} tokens={p.tokens} backer={topBacker.get(p.id)} onOpen={setSheet} />
                     ))}
                 </div>
+                {!showAll && !theme && !query.trim() && ranked.length > 10 && (
+                  <div className="mt-5 flex justify-center">
+                    <button
+                      onClick={() => setShowAll(true)}
+                      className="rounded-2xl bg-white px-6 py-3 font-display font-bold shadow-sm ring-1 ring-ink/10 transition hover:-translate-y-0.5"
+                    >
+                      Show all {ranked.length} projects ↓
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {tab === "leaderboards" && (
@@ -399,6 +412,15 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <Safety
+        onLearnMore={() => {
+          setTab("how");
+          document.getElementById("explore")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
+
+      <LogoStrip />
 
       <footer className="mx-auto mt-16 max-w-5xl px-5 text-center text-xs text-ink/40">
         Open Donor · built at Supabase Builder Day London with Supabase Database and Realtime.
@@ -680,10 +702,8 @@ function ProjectRow({
 }
 
 const LOGOS = [
-  ["Supabase", "https://cdn.simpleicons.org/supabase"],
   ["Claude", "https://cdn.simpleicons.org/claude"],
   ["OpenAI", "https://www.google.com/s2/favicons?domain=openai.com&sz=64"],
-  ["Devin", "https://www.google.com/s2/favicons?domain=devin.ai&sz=64"],
   ["Gemini", "https://cdn.simpleicons.org/googlegemini"],
   ["Cursor", "https://cdn.simpleicons.org/cursor"],
   ["GitHub", "https://cdn.simpleicons.org/github"],
@@ -692,8 +712,8 @@ const LOGOS = [
 
 function LogoStrip() {
   return (
-    <section className="mx-auto max-w-5xl px-5 pt-14">
-      <div className="text-center text-xs font-semibold uppercase tracking-wider text-ink/40">Donate sessions from the agents you already use · built on Supabase</div>
+    <section className="mx-auto mt-10 max-w-5xl border-t border-ink/5 px-5 pt-10">
+      <div className="text-center text-xs font-semibold uppercase tracking-wider text-ink/40">Donate sessions from the agents you already use</div>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
         {LOGOS.map(([name, src]) => (
           <div key={name} className="flex items-center gap-2 opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0">
