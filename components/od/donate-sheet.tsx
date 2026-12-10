@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "motion/react";
 import { AGENTS, compact, githubAvatar, type Project } from "@/lib/open-donor";
 
@@ -37,6 +38,11 @@ export function DonateSheet({
     if (!res.data.session) return setMsg("Check your email to confirm, then log in.");
     setUser(res.data.user?.email ?? email);
     setGate(false);
+    // Logged in: make the donation straight away, which celebrates again.
+    if (project) {
+      onDonate(project, tokens, a.id, document.body);
+      onClose();
+    }
   }
   const a = AGENTS.find((x) => x.id === agent)!;
   const tokens = a.tokens * sessions;
@@ -125,6 +131,7 @@ export function DonateSheet({
             <button
               onClick={(e) => {
                 if (!user) {
+                  confetti({ particleCount: 90, spread: 80, origin: { y: 0.7 }, colors: ["#6C4CF1", "#E64BA6", "#FF8A3D", "#FFB020"] });
                   setGate(true);
                   return;
                 }
