@@ -30,13 +30,18 @@ export function DonateSheet({
 
   async function auth(mode: "in" | "up") {
     setMsg("");
+    const form = document.getElementById("od-login") as HTMLFormElement | null;
+    const fd = form ? new FormData(form) : null;
+    const em = String(fd?.get("email") ?? email).trim();
+    const pw = String(fd?.get("password") ?? password);
+    if (!em || !pw) return setMsg("Enter your email and a password.");
     const res =
       mode === "in"
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        ? await supabase.auth.signInWithPassword({ email: em, password: pw })
+        : await supabase.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: window.location.origin } });
     if (res.error) return setMsg(res.error.message);
     if (!res.data.session) return setMsg("Check your email to confirm, then log in.");
-    setUser(res.data.user?.email ?? email);
+    setUser(res.data.user?.email ?? em);
     setGate(false);
     // Logged in: make the donation straight away, which celebrates again.
     if (project) {
@@ -116,17 +121,21 @@ export function DonateSheet({
             </div>
 
             {gate && !user ? (
-              <div className="mt-6 rounded-2xl bg-violet/5 p-4">
+              <form id="od-login" onSubmit={(e) => { e.preventDefault(); auth("in"); }} className="mt-6 rounded-2xl bg-violet/5 p-4">
                 <div className="font-display text-lg font-bold">🎉 Nearly there! Log in to donate</div>
                 <p className="text-xs text-ink/50">Donations are tied to your account so your XP, badges and rank are yours.</p>
-                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" type="email" className="mt-3 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
-                <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" className="mt-2 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
+                <input name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" type="email" className="mt-3 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
+                <input name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" className="mt-2 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
                 {msg && <p className="mt-2 text-xs text-pink">{msg}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button onClick={() => auth("in")} className="rounded-xl bg-ink py-2.5 text-sm font-bold text-white">Log in</button>
-                  <button onClick={() => auth("up")} className="rounded-xl bg-white py-2.5 text-sm font-bold ring-1 ring-ink/10">Create account</button>
+                  <button type="submit" className="flex items-center justify-center gap-2 rounded-xl bg-[#1C1C1C] py-2.5 text-sm font-bold text-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="https://cdn.simpleicons.org/supabase" alt="" className="h-4 w-4" /> Log in with Supabase
+                  </button>
+                  <button type="button" onClick={() => auth("up")} className="rounded-xl bg-white py-2.5 text-sm font-bold ring-1 ring-ink/10">Create account</button>
                 </div>
-              </div>
+                <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-ink/40">🔒 Secured by Supabase Auth</p>
+              </form>
             ) : (
             <button
               onClick={(e) => {
