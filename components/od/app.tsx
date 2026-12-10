@@ -237,8 +237,8 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
           <div className="flex items-center gap-2">
             <Logo />
-            <span className="font-display text-lg font-bold tracking-tight">Open Donor</span>
-            <span className="ml-2 hidden items-center gap-2 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-ink/50 shadow-sm ring-1 ring-ink/5 sm:flex">
+            <span className="whitespace-nowrap font-display text-lg font-bold tracking-tight">Open Donor</span>
+            <span className="ml-2 hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-ink/50 shadow-sm ring-1 ring-ink/5 sm:flex">
               Built with
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="https://cdn.simpleicons.org/supabase" alt="" className="h-4 w-4" />
@@ -252,9 +252,9 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
           <div className="flex items-center gap-3">
             <div className="hidden rounded-full bg-ink/5 p-1 md:flex">
               {(["donor", "maintainer"] as const).map((r) => (
-                <button key={r} onClick={() => switchRole(r)} className="relative rounded-full px-3 py-1 text-xs font-semibold">
+                <button key={r} onClick={() => switchRole(r)} className="relative whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold">
                   {role === r && <motion.span layoutId="role" className="absolute inset-0 rounded-full bg-white shadow-sm" />}
-                  <span className={`relative ${role === r ? "text-ink" : "text-ink/50"}`}>{r === "donor" ? "💜 I'm donating" : "🛠️ I'm a maintainer"}</span>
+                  <span className={`relative ${role === r ? "text-ink" : "text-ink/50"}`}>{r === "donor" ? "Donor" : "Maintainer"}</span>
                 </button>
               ))}
             </div>
@@ -490,8 +490,8 @@ function PlayerChip({ donor, level, progress }: { donor: Donor | null; level: nu
   return (
     <div className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink/5">
       <Avatar name={donor.name} colour={avatarColour(donor.name)} src={donor.avatar} size={28} />
-      <div className="hidden text-sm font-semibold sm:block">{donor.name}</div>
-      <span className="rounded-full bg-violet px-2 py-0.5 text-[11px] font-bold text-white">Lv {level}</span>
+      <div className="hidden text-sm font-semibold xl:block">{donor.name}</div>
+      <span className="whitespace-nowrap rounded-full bg-violet px-2 py-0.5 text-[11px] font-bold text-white">Lv {level}</span>
       <div className="h-1.5 w-14 overflow-hidden rounded-full bg-ink/10">
         <motion.div className="h-full bg-gradient-to-r from-violet to-pink" animate={{ width: `${progress * 100}%` }} />
       </div>
