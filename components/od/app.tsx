@@ -28,10 +28,11 @@ import { AgentFeed } from "./agent-feed";
 import { DonateSheet } from "./donate-sheet";
 import { Safety } from "./safety";
 import { Register } from "./register";
+import { MyProjects } from "./my-projects";
 import { HowItWorks } from "./how-it-works";
 import { Leaderboards } from "./leaderboards";
 
-type Tab = "projects" | "leaderboards" | "register" | "how";
+type Tab = "projects" | "leaderboards" | "register" | "mine" | "how";
 type Donor = { name: string; city: { city: string; country?: string; lat: number; lng: number }; avatar?: string | null };
 type Pop = { id: number; x: number; y: number; text: string };
 
@@ -54,7 +55,7 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
   const [role, setRole] = useState<"donor" | "maintainer">("donor");
   function switchRole(r: "donor" | "maintainer") {
     setRole(r);
-    setTab(r === "maintainer" ? "register" : "projects");
+    setTab(r === "maintainer" ? "mine" : "projects");
     if (r === "maintainer") setTimeout(() => document.getElementById("explore")?.scrollIntoView({ behavior: "smooth" }), 50);
   }
   const [toast, setToast] = useState<{ id: number; text: string; big?: boolean } | null>(null);
@@ -316,17 +317,22 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
       <div id="explore" className="mx-auto max-w-5xl scroll-mt-16 px-5 pt-12">
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-wider text-violet">Explore</div>
-          <h2 className="mt-2 font-display text-4xl font-bold">Find a project. Climb the league.</h2>
+          <h2 className="mt-2 font-display text-4xl font-bold">{role === "donor" ? "Find a project. Climb the league." : "Put donated agents to work."}</h2>
         </div>
         <div className="mt-6 flex justify-center">
           <div className="inline-flex rounded-2xl bg-white p-1 shadow-sm ring-1 ring-ink/5">
             {(
-              [
-                ["projects", "🚀 Projects"],
-                ["leaderboards", "🏆 Leaderboards"],
-                ["register", "📝 Register project"],
-                ["how", "💡 How it works"],
-              ] as const
+              (role === "donor"
+                ? [
+                    ["projects", "🚀 Projects"],
+                    ["leaderboards", "🏆 Leaderboards"],
+                    ["how", "💡 How it works"],
+                  ]
+                : [
+                    ["mine", "📂 My projects"],
+                    ["register", "📝 Register a project"],
+                    ["how", "💡 How it works"],
+                  ]) as [Tab, string][]
             ).map(([id, label]) => (
               <button
                 key={id}
@@ -401,6 +407,7 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
               <Leaderboards pledges={pledges} countryTotals={countryTotals} donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
             )}
             {tab === "register" && <Register />}
+            {tab === "mine" && <MyProjects />}
             {tab === "how" && (
               <div>
                 <div className="mb-4 max-w-md">
