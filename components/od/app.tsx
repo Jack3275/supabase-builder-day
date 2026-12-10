@@ -715,6 +715,7 @@ const LOGOS = [
   ["Cursor", "https://cdn.simpleicons.org/cursor"],
   ["GitHub", "https://cdn.simpleicons.org/github"],
   ["Vercel", "https://cdn.simpleicons.org/vercel"],
+  ["Linux", "https://cdn.simpleicons.org/linux"],
 ];
 
 function LogoStrip() {
