@@ -68,37 +68,21 @@
 }
 
 body {
-  background: #0B0A12;
-  color: #F5F1EA;
+  background: #F7F6F2;
+  color: #16142A;
 }
-.glass {
-  background: linear-gradient(180deg, rgba(23, 19, 38, 0.85), rgba(23, 19, 38, 0.6));
-  border: 1px solid rgba(255, 106, 43, 0.18);
-  backdrop-filter: blur(12px);
+.card {
+  background: #fff;
+  border: 1px solid #ECEAE3;
+  box-shadow: 0 1px 0 rgba(22, 20, 42, 0.04), 0 8px 24px -12px rgba(22, 20, 42, 0.12);
 }
-.ember-glow {
-  background: radial-gradient(60% 55% at 50% 45%, rgba(255, 106, 43, 0.28), rgba(255, 61, 129, 0.08) 45%, transparent 70%);
-}
-.flame-text {
-  background: linear-gradient(90deg, #FF6A2B, #FFC857 60%, #FF3D81);
+.grad-text {
+  background: linear-gradient(90deg, #6C4CF1, #E64BA6 55%, #FF8A3D);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-input[type="range"].kindle {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #FF6A2B var(--fill, 50%), rgba(255,255,255,0.1) var(--fill, 50%));
-}
-input[type="range"].kindle::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px; height: 18px; border-radius: 999px;
-  background: #FFC857; box-shadow: 0 0 12px #FF6A2B;
-  cursor: pointer;
-}
-input[type="range"].kindle::-moz-range-thumb {
-  width: 18px; height: 18px; border: 0; border-radius: 999px;
-  background: #FFC857; box-shadow: 0 0 12px #FF6A2B;
+.dots {
+  background-image: radial-gradient(rgba(22,20,42,0.07) 1px, transparent 1px);
+  background-size: 18px 18px;
 }

@@ -16,7 +16,12 @@ export default {
         mono: ["var(--font-mono)", "monospace"],
       },
       colors: {
-        ink: "#0B0A12",
+        ink: "#16142A",
+        violet: "#6C4CF1",
+        pink: "#E64BA6",
+        orange: "#FF8A3D",
+        lime: "#22C55E",
+        sun: "#FFB020",
         plum: "#171326",
         ember: "#FF6A2B",
         gold: "#FFC857",

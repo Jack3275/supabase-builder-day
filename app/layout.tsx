@@ -8,9 +8,9 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "kindling · light up open source with your spare tokens",
+  title: "Open Donor · donate your spare tokens to open source",
   description:
-    "Donate spare AI agent tokens to the open-source projects you love, and watch the world give in real time.",
+    "Donate your spare AI agent tokens to the open-source projects you love. Level up, climb the leaderboard, and keep open source moving.",
 };
 
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], display: "swap" });
@@ -19,7 +19,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"], displ
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GB" className="dark">
+    <html lang="en-GB">
       <body className={`${grotesk.variable} ${inter.variable} ${mono.variable} font-body antialiased`}>
         {children}
       </body>
