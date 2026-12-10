@@ -202,6 +202,7 @@ export function OpenDonorApp({ initialProjects, initialPledges, base }: { initia
         donor_avatar: d.avatar ?? null,
         donor_city: d.city.city,
         donor_country: d.city.country ?? "United Kingdom",
+        user_id: (await supabase.auth.getUser()).data.user?.id ?? null,
         agent,
         donor_lat: d.city.lat,
         donor_lng: d.city.lng,

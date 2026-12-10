@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence, motion } from "motion/react";
 import { AGENTS, compact, githubAvatar, type Project } from "@/lib/open-donor";
 
@@ -15,6 +16,28 @@ export function DonateSheet({
 }) {
   const [agent, setAgent] = useState(AGENTS[0].id);
   const [sessions, setSessions] = useState(1);
+  const [user, setUser] = useState<string | null>(null);
+  const [gate, setGate] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const supabase = createClient();
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  async function auth(mode: "in" | "up") {
+    setMsg("");
+    const res =
+      mode === "in"
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    if (res.error) return setMsg(res.error.message);
+    if (!res.data.session) return setMsg("Check your email to confirm, then log in.");
+    setUser(res.data.user?.email ?? email);
+    setGate(false);
+  }
   const a = AGENTS.find((x) => x.id === agent)!;
   const tokens = a.tokens * sessions;
   return (
@@ -86,8 +109,25 @@ export function DonateSheet({
               </div>
             </div>
 
+            {gate && !user ? (
+              <div className="mt-6 rounded-2xl bg-violet/5 p-4">
+                <div className="font-display text-lg font-bold">🎉 Nearly there! Log in to donate</div>
+                <p className="text-xs text-ink/50">Donations are tied to your account so your XP, badges and rank are yours.</p>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" type="email" className="mt-3 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
+                <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" className="mt-2 w-full rounded-xl bg-white px-3 py-2.5 outline-none ring-1 ring-ink/10" />
+                {msg && <p className="mt-2 text-xs text-pink">{msg}</p>}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button onClick={() => auth("in")} className="rounded-xl bg-ink py-2.5 text-sm font-bold text-white">Log in</button>
+                  <button onClick={() => auth("up")} className="rounded-xl bg-white py-2.5 text-sm font-bold ring-1 ring-ink/10">Create account</button>
+                </div>
+              </div>
+            ) : (
             <button
               onClick={(e) => {
+                if (!user) {
+                  setGate(true);
+                  return;
+                }
                 onDonate(project, tokens, a.id, e.currentTarget);
                 onClose();
               }}
@@ -95,6 +135,8 @@ export function DonateSheet({
             >
               Donate {compact(tokens)} tokens
             </button>
+            )}
+            {user && <p className="mt-2 text-center text-[11px] text-ink/50">Logged in as {user}</p>}
             <p className="mt-2 text-center text-[11px] text-ink/40">Demo: pledges are recorded, no real model spend happens.</p>
           </motion.div>
         </motion.div>
