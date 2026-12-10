@@ -10,7 +10,20 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ["var(--font-grotesk)", "sans-serif"],
+        body: ["var(--font-inter)", "sans-serif"],
+        mono: ["var(--font-mono)", "monospace"],
+      },
       colors: {
+        ink: "#0B0A12",
+        plum: "#171326",
+        ember: "#FF6A2B",
+        gold: "#FFC857",
+        spark: "#FF3D81",
+        ash: "#F5F1EA",
+        mute: "#8C86A0",
+        mint: "#3ECF8E",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {
