@@ -10,6 +10,8 @@ import {
   LANG_COLOURS,
   PROJECT_GOAL,
   XP_PER_TOKEN,
+  THEMES,
+  THEME_EMOJI,
   avatarColour,
   compact,
   earnedBadges,
@@ -23,14 +25,15 @@ import {
 import { Ticker } from "./ticker";
 import { Avatar, Logo } from "./logo";
 import { AgentFeed } from "./agent-feed";
+import { DonateSheet } from "./donate-sheet";
+import { Safety } from "./safety";
 import { HowItWorks } from "./how-it-works";
 import { Leaderboards } from "./leaderboards";
 
 type Tab = "projects" | "leaderboards" | "how";
-type Donor = { name: string; city: (typeof DEMO_CITIES)[number]; avatar?: string | null };
+type Donor = { name: string; city: { city: string; country?: string; lat: number; lng: number }; avatar?: string | null };
 type Pop = { id: number; x: number; y: number; text: string };
 
-const AMOUNTS = [1_000, 5_000, 25_000];
 const COLOURS = ["#6C4CF1", "#E64BA6", "#FF8A3D", "#FFB020", "#22C55E"];
 
 export function OpenDonorApp({ initialProjects, initialPledges }: { initialProjects: Project[]; initialPledges: Pledge[] }) {
@@ -42,6 +45,9 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
   const [toast, setToast] = useState<{ id: number; text: string; big?: boolean } | null>(null);
   const [pops, setPops] = useState<Pop[]>([]);
   const popId = useRef(0);
+  const [sheet, setSheet] = useState<Project | null>(null);
+  const [query, setQuery] = useState("");
+  const [theme, setTheme] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("open-donor");
@@ -123,7 +129,7 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
     return d;
   }
 
-  async function donate(project: Project, tokens: number, el: HTMLElement) {
+  async function donate(project: Project, tokens: number, agent: string, el: HTMLElement) {
     const d = ensureDonor();
     const r = el.getBoundingClientRect();
     const id = popId.current++;
@@ -147,6 +153,8 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
         donor_name: d.name,
         donor_avatar: d.avatar ?? null,
         donor_city: d.city.city,
+        donor_country: d.city.country ?? "United Kingdom",
+        agent,
         donor_lat: d.city.lat,
         donor_lng: d.city.lng,
         project_id: project.id,
@@ -202,9 +210,7 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
             <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
               Donate your spare tokens to the <span className="grad-text">greater good</span> of open source.
             </h1>
-            <p className="mt-4 max-w-lg text-lg text-ink/60">
-              Your unused AI agent tokens fix real issues in projects that opted in. Earn XP, unlock badges and climb the leaderboard.
-            </p>
+            <p className="mt-4 max-w-lg text-lg text-ink/60">Give an agent session. Level up. Fix open source.</p>
             <div className="mt-8 flex flex-wrap items-end gap-8">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wider text-ink/40">Tokens donated</div>
@@ -227,16 +233,26 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
               rank={myRank}
               tokens={myTokens}
             />
-            <AgentFeed projects={projects} />
           </div>
         </div>
       </section>
 
       <LiveStrip pledges={pledges.slice(0, 12)} projects={projects} />
 
+      <Safety
+        onLearnMore={() => {
+          setTab("how");
+          document.getElementById("explore")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
+
       {/* Tabs */}
-      <div className="mx-auto max-w-5xl px-5">
-        <div className="mt-10 flex justify-center">
+      <div id="explore" className="mx-auto max-w-5xl scroll-mt-16 px-5">
+        <div className="text-center">
+          <div className="text-xs font-semibold uppercase tracking-wider text-violet">Explore</div>
+          <h2 className="mt-2 font-display text-4xl font-bold">Find a project. Climb the league.</h2>
+        </div>
+        <div className="mt-6 flex justify-center">
           <div className="inline-flex rounded-2xl bg-white p-1 shadow-sm ring-1 ring-ink/5">
             {(
               [
@@ -269,16 +285,51 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
             className="mt-8"
           >
             {tab === "projects" && (
-              <div className="flex flex-col gap-3">
-                {ranked.map((p, i) => (
-                  <ProjectRow key={p.id} project={p} rank={i} tokens={p.tokens} backer={topBacker.get(p.id)} onDonate={donate} />
-                ))}
+              <div>
+                <div className="card flex items-center gap-2 rounded-2xl px-4">
+                  <span className="text-ink/40">🔍</span>
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search projects, languages or topics"
+                    className="w-full bg-transparent py-3.5 outline-none"
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[null, ...THEMES].map((t) => (
+                    <button
+                      key={t ?? "all"}
+                      onClick={() => setTheme(t)}
+                      className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${theme === t ? "bg-ink text-white" : "bg-white text-ink/60 ring-1 ring-ink/10 hover:text-ink"}`}
+                    >
+                      {t ? `${THEME_EMOJI[t]} ${t}` : "✨ All"}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-5 flex flex-col gap-3">
+                  {ranked
+                    .filter((p) => !theme || p.theme === theme)
+                    .filter((p) => {
+                      const q = query.trim().toLowerCase();
+                      return !q || `${p.owner} ${p.repo} ${p.description} ${p.language} ${p.theme}`.toLowerCase().includes(q);
+                    })
+                    .map((p) => (
+                      <ProjectRow key={p.id} project={p} rank={ranked.indexOf(p)} tokens={p.tokens} backer={topBacker.get(p.id)} onOpen={setSheet} />
+                    ))}
+                </div>
               </div>
             )}
             {tab === "leaderboards" && (
-              <Leaderboards donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
+              <Leaderboards pledges={pledges} donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
             )}
-            {tab === "how" && <HowItWorks />}
+            {tab === "how" && (
+              <div>
+                <div className="mb-4 max-w-md">
+                  <AgentFeed projects={projects} />
+                </div>
+                <HowItWorks />
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -288,6 +339,8 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
         <br />
         Includes demo data. Agent activity and token spend are simulated for the demo.
       </footer>
+
+      <DonateSheet project={sheet} onClose={() => setSheet(null)} onDonate={donate} />
 
       {/* XP pops */}
       {pops.map((p) => (
@@ -481,13 +534,13 @@ function ProjectRow({
   rank,
   tokens,
   backer,
-  onDonate,
+  onOpen,
 }: {
   project: Project;
   rank: number;
   tokens: number;
   backer?: string;
-  onDonate: (p: Project, tokens: number, el: HTMLElement) => void;
+  onOpen: (p: Project) => void;
 }) {
   const level = Math.floor(tokens / PROJECT_GOAL) + 1;
   const progress = (tokens % PROJECT_GOAL) / PROJECT_GOAL;
@@ -528,23 +581,19 @@ function ProjectRow({
                 {project.language}
               </span>
               <span>★ {compact(project.stars)}</span>
+              <span>
+                {THEME_EMOJI[project.theme]} {project.theme}
+              </span>
               {backer && <span>👑 top backer: {backer}</span>}
             </div>
           </div>
         </div>
-        <div className="flex gap-2 sm:flex-col lg:flex-row">
-          {AMOUNTS.map((a, i) => (
-            <button
-              key={a}
-              onClick={(e) => onDonate(project, a, e.currentTarget)}
-              className={`flex-1 rounded-xl px-3 py-2.5 font-display text-sm font-bold transition hover:-translate-y-0.5 active:scale-95 ${
-                i === 2 ? "bg-gradient-to-r from-violet to-pink text-white shadow-md shadow-violet/25" : "bg-ink/5 text-ink hover:bg-ink/10"
-              }`}
-            >
-              +{compact(a)}
-            </button>
-          ))}
-        </div>
+        <button
+          onClick={() => onOpen(project)}
+          className="rounded-2xl bg-gradient-to-r from-violet to-pink px-7 py-3.5 font-display text-base font-bold text-white shadow-lg shadow-violet/25 transition hover:-translate-y-0.5 active:scale-95"
+        >
+          Donate 💜
+        </button>
       </div>
     </motion.div>
   );

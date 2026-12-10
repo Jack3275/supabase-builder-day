@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fallbackAvatar } from "@/lib/open-donor";
 
 export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   return (
@@ -21,9 +22,10 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
 export function Avatar({ name, colour, src, size = 36, ring }: { name: string; colour: string; src?: string | null; size?: number; ring?: string }) {
   const [broken, setBroken] = useState(false);
   const style = { width: size, height: size, boxShadow: ring ? `0 0 0 3px ${ring}` : undefined };
-  if (src && !broken) {
+  const url = src && !broken ? src : fallbackAvatar(name);
+  if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name} onError={() => setBroken(true)} className="shrink-0 rounded-full bg-white object-cover" style={style} />;
+    return <img src={url} alt={name} onError={() => setBroken(true)} className="shrink-0 rounded-full bg-white object-cover" style={style} />;
   }
   return (
     <span

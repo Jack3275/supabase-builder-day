@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Avatar } from "./logo";
 import { Ticker } from "./ticker";
-import { TIERS, avatarColour, compact, githubAvatar, tierFor, type Project, type Tier } from "@/lib/open-donor";
+import { FLAGS, TIERS, avatarColour, compact, githubAvatar, tierFor, type Pledge, type Project, type Tier } from "@/lib/open-donor";
 
 export type DonorRow = { name: string; city: string; tokens: number; count: number; avatar: string | null };
 
@@ -45,6 +45,7 @@ function Coin() {
 }
 
 export function Leaderboards({
+  pledges,
   donors,
   projects,
   me,
@@ -53,6 +54,7 @@ export function Leaderboards({
   badgeCount,
   badgeTotal,
 }: {
+  pledges: Pledge[];
   donors: DonorRow[];
   projects: (Project & { tokens: number })[];
   me?: string;
@@ -61,14 +63,35 @@ export function Leaderboards({
   badgeCount: number;
   badgeTotal: number;
 }) {
-  const [view, setView] = useState<"donors" | "projects">("donors");
+  const [view, setView] = useState<"donors" | "countries" | "projects">("donors");
+  const [projectFilter, setProjectFilter] = useState<number | "all">("all");
   const myTier = tierFor(myTokens);
   const nextTier = TIERS[TIERS.indexOf(myTier) + 1];
-  const rows =
-    view === "donors"
-      ? donors.map((d) => ({ key: d.name, name: d.name, sub: d.city, tokens: d.tokens, avatar: d.avatar }))
-      : projects.map((p) => ({ key: String(p.id), name: `${p.owner}/${p.repo}`, sub: p.language, tokens: p.tokens, avatar: githubAvatar(p.owner) }));
-  const myIndex = view === "donors" && me ? donors.findIndex((d) => d.name === me) : -1;
+  type R = { key: string; name: string; sub: string; tokens: number; avatar: string | null; flag?: string };
+  let rows: R[];
+  if (view === "projects") {
+    rows = projects.map((p) => ({ key: String(p.id), name: `${p.owner}/${p.repo}`, sub: p.language, tokens: p.tokens, avatar: githubAvatar(p.owner) }));
+  } else if (view === "countries") {
+    const m = new Map<string, number>();
+    for (const p of pledges) {
+      const c = p.donor_country ?? "United Kingdom";
+      m.set(c, (m.get(c) ?? 0) + p.tokens);
+    }
+    rows = [...m.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([c, t]) => ({ key: c, name: c, sub: "", tokens: t, avatar: null, flag: FLAGS[c] ?? "🏳️" }));
+  } else if (projectFilter === "all") {
+    rows = donors.map((d) => ({ key: d.name, name: d.name, sub: d.city, tokens: d.tokens, avatar: d.avatar }));
+  } else {
+    const m = new Map<string, R>();
+    for (const p of pledges.filter((x) => x.project_id === projectFilter)) {
+      const r = m.get(p.donor_name) ?? { key: p.donor_name, name: p.donor_name, sub: p.donor_city, tokens: 0, avatar: p.donor_avatar };
+      r.tokens += p.tokens;
+      m.set(p.donor_name, r);
+    }
+    rows = [...m.values()].sort((a, b) => b.tokens - a.tokens);
+  }
+  const myIndex = view === "donors" && projectFilter === "all" && me ? donors.findIndex((d) => d.name === me) : -1;
   const podium = [rows[1], rows[0], rows[2]];
 
   return (
@@ -90,14 +113,28 @@ export function Leaderboards({
         </p>
 
         {/* Segmented toggle */}
-        <div className="mt-5 grid grid-cols-2 rounded-2xl bg-ink/5 p-1">
-          {(["donors", "projects"] as const).map((v) => (
+        <div className="mt-5 grid grid-cols-3 rounded-2xl bg-ink/5 p-1">
+          {(["donors", "countries", "projects"] as const).map((v) => (
             <button key={v} onClick={() => setView(v)} className="relative rounded-xl py-2.5 text-sm font-semibold">
               {view === v && <motion.span layoutId="lb-toggle" className="absolute inset-0 rounded-xl bg-ink" />}
-              <span className={`relative ${view === v ? "text-white" : "text-ink/50"}`}>{v === "donors" ? "Top donors" : "Top projects"}</span>
+              <span className={`relative ${view === v ? "text-white" : "text-ink/50"}`}>{v === "donors" ? "🌐 Global" : v === "countries" ? "🗺️ Countries" : "🚀 Projects"}</span>
             </button>
           ))}
         </div>
+        {view === "donors" && (
+          <select
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
+            className="mt-3 w-full rounded-xl bg-ink/5 px-3 py-2.5 text-sm font-semibold outline-none"
+          >
+            <option value="all">All projects</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                Donors to {p.owner}/{p.repo}
+              </option>
+            ))}
+          </select>
+        )}
 
         {/* My progress */}
         {me && (
@@ -126,7 +163,11 @@ export function Leaderboards({
             const first = place === 1;
             return (
               <motion.div layout key={r.key} className="flex w-28 flex-col items-center sm:w-32">
-                <Avatar name={r.name} colour={avatarColour(r.name)} src={r.avatar} size={first ? 72 : 60} ring={first ? "#6C4CF1" : "#FF8A3D"} />
+                {r.flag ? (
+                  <span className="flex items-center justify-center rounded-full bg-white shadow" style={{ width: first ? 72 : 60, height: first ? 72 : 60, fontSize: first ? 40 : 32, boxShadow: `0 0 0 3px ${first ? "#6C4CF1" : "#FF8A3D"}` }}>{r.flag}</span>
+                ) : (
+                  <Avatar name={r.name} colour={avatarColour(r.name)} src={r.avatar} size={first ? 72 : 60} ring={first ? "#6C4CF1" : "#FF8A3D"} />
+                )}
                 <div className="mt-2 w-full truncate text-center text-sm font-bold">{r.name}</div>
                 <div
                   className={`relative mt-3 flex w-full flex-col items-center rounded-t-2xl pt-5 ${first ? "h-44 bg-gradient-to-b from-[#8B6CF6] to-violet" : "h-32 bg-gradient-to-b from-[#F4A27A] to-[#E07B52]"}`}
@@ -146,10 +187,11 @@ export function Leaderboards({
       <ul className="card mt-4 divide-y divide-ink/5 overflow-hidden rounded-3xl">
         {rows.slice(3, 20).map((r, i) => {
           const isMe = view === "donors" && r.name === me;
+          void i;
           return (
             <motion.li layout key={r.key} className={`flex items-center gap-4 px-5 py-3.5 ${isMe ? "bg-violet/10" : ""}`}>
               <span className="w-7 text-center font-mono text-sm text-ink/40">{String(i + 4).padStart(2, "0")}</span>
-              <Avatar name={r.name} colour={avatarColour(r.name)} src={r.avatar} size={44} />
+              {r.flag ? <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink/5 text-2xl">{r.flag}</span> : <Avatar name={r.name} colour={avatarColour(r.name)} src={r.avatar} size={44} />}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">
                   {r.name} {isMe && <span className="text-violet">(you)</span>}
