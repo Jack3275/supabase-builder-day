@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
@@ -13,11 +17,18 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   );
 }
 
-export function Avatar({ name, colour, size = 36 }: { name: string; colour: string; size?: number }) {
+/** GitHub profile picture when we have one, otherwise a coloured initial. */
+export function Avatar({ name, colour, src, size = 36, ring }: { name: string; colour: string; src?: string | null; size?: number; ring?: string }) {
+  const [broken, setBroken] = useState(false);
+  const style = { width: size, height: size, boxShadow: ring ? `0 0 0 3px ${ring}` : undefined };
+  if (src && !broken) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={name} onError={() => setBroken(true)} className="shrink-0 rounded-full bg-white object-cover" style={style} />;
+  }
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold text-white"
-      style={{ width: size, height: size, background: colour, fontSize: size * 0.42 }}
+      style={{ ...style, background: colour, fontSize: size * 0.42 }}
     >
       {name.slice(0, 1).toUpperCase()}
     </span>

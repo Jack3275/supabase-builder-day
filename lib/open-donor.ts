@@ -14,6 +14,7 @@ export type Pledge = {
   id: number;
   donor_name: string;
   donor_city: string;
+  donor_avatar: string | null;
   donor_lat: number;
   donor_lng: number;
   project_id: number;
@@ -94,4 +95,19 @@ export function avatarColour(name: string) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return AVATAR_COLOURS[h % AVATAR_COLOURS.length];
+}
+
+export const githubAvatar = (user: string) => `https://github.com/${user}.png?size=120`;
+
+export type Tier = { name: string; min: number; colour: string; bg: string; icon: string };
+export const TIERS: Tier[] = [
+  { name: "Bronze", min: 0, colour: "#C7744A", bg: "#F6E3D8", icon: "★" },
+  { name: "Silver", min: 10_000, colour: "#8A94A6", bg: "#E9ECF1", icon: "⚔" },
+  { name: "Gold", min: 50_000, colour: "#E0A800", bg: "#FFF1C2", icon: "✦" },
+  { name: "Platinum", min: 150_000, colour: "#5B8DEF", bg: "#E1EBFD", icon: "◆" },
+  { name: "Diamond", min: 400_000, colour: "#14B8A6", bg: "#D5F5F0", icon: "❖" },
+  { name: "Ruby", min: 1_000_000, colour: "#E5484D", bg: "#FDE2E3", icon: "✹" },
+];
+export function tierFor(tokens: number) {
+  return [...TIERS].reverse().find((t) => tokens >= t.min) ?? TIERS[0];
 }

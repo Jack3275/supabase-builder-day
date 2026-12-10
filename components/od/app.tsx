@@ -14,6 +14,7 @@ import {
   compact,
   earnedBadges,
   formatTokens,
+  githubAvatar,
   levelFor,
   randomDonorName,
   type Pledge,
@@ -23,9 +24,10 @@ import { Ticker } from "./ticker";
 import { Avatar, Logo } from "./logo";
 import { AgentFeed } from "./agent-feed";
 import { HowItWorks } from "./how-it-works";
+import { Leaderboards } from "./leaderboards";
 
 type Tab = "projects" | "leaderboards" | "how";
-type Donor = { name: string; city: (typeof DEMO_CITIES)[number] };
+type Donor = { name: string; city: (typeof DEMO_CITIES)[number]; avatar?: string | null };
 type Pop = { id: number; x: number; y: number; text: string };
 
 const AMOUNTS = [1_000, 5_000, 25_000];
@@ -79,9 +81,9 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
   );
 
   const donors = useMemo(() => {
-    const m = new Map<string, { name: string; city: string; tokens: number; count: number }>();
+    const m = new Map<string, { name: string; city: string; tokens: number; count: number; avatar: string | null }>();
     for (const p of pledges) {
-      const d = m.get(p.donor_name) ?? { name: p.donor_name, city: p.donor_city, tokens: 0, count: 0 };
+      const d = m.get(p.donor_name) ?? { name: p.donor_name, city: p.donor_city, tokens: 0, count: 0, avatar: p.donor_avatar ?? null };
       d.tokens += p.tokens;
       d.count += 1;
       m.set(p.donor_name, d);
@@ -108,9 +110,14 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
   const badges = earnedBadges(mine);
   const myRank = donor ? donors.findIndex((d) => d.name === donor.name) + 1 : 0;
 
-  function ensureDonor() {
-    if (donor) return donor;
-    const d = { name: randomDonorName(), city: DEMO_CITIES[Math.floor(Math.random() * DEMO_CITIES.length)] };
+  function ensureDonor(github?: string) {
+    if (donor && !github) return donor;
+    const gh = github?.trim().replace(/^@/, "");
+    const d: Donor = {
+      name: gh || randomDonorName(),
+      avatar: gh ? githubAvatar(gh) : null,
+      city: DEMO_CITIES[Math.floor(Math.random() * DEMO_CITIES.length)],
+    };
     localStorage.setItem("open-donor", JSON.stringify(d));
     setDonor(d);
     return d;
@@ -138,6 +145,7 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
       .from("pledges")
       .insert({
         donor_name: d.name,
+        donor_avatar: d.avatar ?? null,
         donor_city: d.city.city,
         donor_lat: d.city.lat,
         donor_lng: d.city.lng,
@@ -209,8 +217,8 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
           <div className="flex flex-col gap-3">
             <PlayerCard
               donor={donor}
-              onStart={() => {
-                ensureDonor();
+              onStart={(gh) => {
+                ensureDonor(gh);
                 bigConfetti();
               }}
               xp={xp}
@@ -267,7 +275,9 @@ export function OpenDonorApp({ initialProjects, initialPledges }: { initialProje
                 ))}
               </div>
             )}
-            {tab === "leaderboards" && <Leaderboards donors={donors} projects={ranked} me={donor?.name} />}
+            {tab === "leaderboards" && (
+              <Leaderboards donors={donors} projects={ranked} me={donor?.name} myTokens={myTokens} myLevel={lvl} badgeCount={badges.size} badgeTotal={BADGES.length} />
+            )}
             {tab === "how" && <HowItWorks />}
           </motion.div>
         </AnimatePresence>
@@ -334,7 +344,7 @@ function PlayerChip({ donor, level, progress }: { donor: Donor | null; level: nu
   if (!donor) return <span className="text-sm text-ink/50">Donate to start playing ✨</span>;
   return (
     <div className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-sm ring-1 ring-ink/5">
-      <Avatar name={donor.name} colour={avatarColour(donor.name)} size={28} />
+      <Avatar name={donor.name} colour={avatarColour(donor.name)} src={donor.avatar} size={28} />
       <div className="hidden text-sm font-semibold sm:block">{donor.name}</div>
       <span className="rounded-full bg-violet px-2 py-0.5 text-[11px] font-bold text-white">Lv {level}</span>
       <div className="h-1.5 w-14 overflow-hidden rounded-full bg-ink/10">
@@ -354,22 +364,35 @@ function PlayerCard({
   tokens,
 }: {
   donor: Donor | null;
-  onStart: () => void;
+  onStart: (github: string) => void;
   xp: number;
   lvl: { level: number; progress: number; toNext: number };
   badges: Set<string>;
   rank: number;
   tokens: number;
 }) {
+  const [gh, setGh] = useState("");
   return (
     <div className="card relative overflow-hidden rounded-3xl p-5">
       <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br from-violet/25 to-pink/25 blur-2xl" />
       {!donor ? (
         <div className="relative">
           <div className="font-display text-xl font-bold">Ready, player one? 🎮</div>
-          <p className="mt-1 text-sm text-ink/60">Get a donor name, then donate to earn XP and unlock badges. No sign-up needed.</p>
+          <p className="mt-1 text-sm text-ink/60">Enter your GitHub username to show your profile picture, or leave it blank to play as a guest. No sign-up needed.</p>
+          <div className="mt-4 flex items-center rounded-2xl bg-ink/5 px-3 ring-violet/40 focus-within:ring-2">
+            <span className="text-ink/40">github.com/</span>
+            <input
+              value={gh}
+              onChange={(e) => setGh(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && onStart(gh)}
+              placeholder="username"
+              className="w-full bg-transparent py-3 text-base font-semibold outline-none"
+              autoCapitalize="off"
+              autoCorrect="off"
+            />
+          </div>
           <button
-            onClick={onStart}
+            onClick={() => onStart(gh)}
             className="mt-4 w-full rounded-2xl bg-gradient-to-r from-violet to-pink py-3 font-display font-bold text-white shadow-lg shadow-violet/30 transition hover:scale-[1.02] active:scale-95"
           >
             Start donating
@@ -378,7 +401,7 @@ function PlayerCard({
       ) : (
         <div className="relative">
           <div className="flex items-center gap-3">
-            <Avatar name={donor.name} colour={avatarColour(donor.name)} size={48} />
+            <Avatar name={donor.name} colour={avatarColour(donor.name)} src={donor.avatar} size={48} />
             <div className="min-w-0">
               <div className="truncate font-display text-lg font-bold">{donor.name}</div>
               <div className="text-xs text-ink/50">
@@ -439,7 +462,7 @@ function LiveStrip({ pledges, projects }: { pledges: Pledge[]; projects: Project
                 animate={{ opacity: 1, x: 0 }}
                 className="flex shrink-0 items-center gap-2 text-sm"
               >
-                <Avatar name={p.donor_name} colour={avatarColour(p.donor_name)} size={22} />
+                <Avatar name={p.donor_name} colour={avatarColour(p.donor_name)} src={p.donor_avatar} size={22} />
                 <span className="font-semibold">{p.donor_name}</span>
                 <span className="text-ink/40">→</span>
                 <span className="text-ink/70">{byId.get(p.project_id)?.repo}</span>
@@ -475,12 +498,8 @@ function ProjectRow({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="w-8 shrink-0 text-center font-display text-xl font-bold text-ink/30">{medal ?? rank + 1}</div>
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold text-white"
-            style={{ background: colour }}
-          >
-            {project.repo.slice(0, 2).toUpperCase()}
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={githubAvatar(project.owner)} alt={project.owner} className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-ink/5" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-display text-lg font-bold">
@@ -528,81 +547,5 @@ function ProjectRow({
         </div>
       </div>
     </motion.div>
-  );
-}
-
-function Leaderboards({
-  donors,
-  projects,
-  me,
-}: {
-  donors: { name: string; city: string; tokens: number; count: number }[];
-  projects: (Project & { tokens: number })[];
-  me?: string;
-}) {
-  const podium = [donors[1], donors[0], donors[2]];
-  const heights = ["h-24", "h-32", "h-20"];
-  const medals = ["🥈", "🥇", "🥉"];
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-      <div className="card rounded-3xl p-6">
-        <div className="font-display text-xl font-bold">Top donors</div>
-        <div className="mt-6 flex items-end justify-center gap-3">
-          {podium.map((d, i) =>
-            d ? (
-              <motion.div layout key={d.name} className="flex w-28 flex-col items-center">
-                <Avatar name={d.name} colour={avatarColour(d.name)} size={i === 1 ? 56 : 44} />
-                <div className="mt-1 w-full truncate text-center text-sm font-bold">{d.name}</div>
-                <div className="font-mono text-xs text-violet">{compact(d.tokens)}</div>
-                <div className={`mt-2 flex w-full items-start justify-center rounded-t-2xl pt-2 text-2xl ${heights[i]} ${i === 1 ? "bg-gradient-to-b from-sun/40 to-sun/10" : "bg-ink/5"}`}>
-                  {medals[i]}
-                </div>
-              </motion.div>
-            ) : null,
-          )}
-        </div>
-        <ul className="mt-4 space-y-1.5">
-          {donors.slice(3, 12).map((d, i) => (
-            <motion.li
-              layout
-              key={d.name}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2 ${d.name === me ? "bg-violet/10 ring-1 ring-violet/30" : "hover:bg-ink/[0.03]"}`}
-            >
-              <span className="w-6 text-center font-mono text-sm text-ink/40">{i + 4}</span>
-              <Avatar name={d.name} colour={avatarColour(d.name)} size={28} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">
-                  {d.name} {d.name === me && <span className="text-violet">(you)</span>}
-                </div>
-                <div className="text-xs text-ink/40">{d.city}</div>
-              </div>
-              <Ticker value={d.tokens} className="font-mono text-sm font-bold" />
-            </motion.li>
-          ))}
-        </ul>
-      </div>
-      <div className="card rounded-3xl p-6">
-        <div className="font-display text-xl font-bold">Most-loved projects</div>
-        <ul className="mt-4 space-y-3">
-          {projects.map((p, i) => (
-            <motion.li layout key={p.id}>
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold">
-                  <span className="mr-2 font-mono text-ink/40">{i + 1}</span>
-                  {p.owner}/{p.repo}
-                </span>
-                <Ticker value={p.tokens} className="font-mono text-xs font-bold text-violet" />
-              </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink/5">
-                <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-violet to-pink"
-                  animate={{ width: `${(p.tokens / Math.max(1, projects[0].tokens)) * 100}%` }}
-                />
-              </div>
-            </motion.li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }
